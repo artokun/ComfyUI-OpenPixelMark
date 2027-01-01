@@ -2,7 +2,7 @@
 
 ![OpenPixelMark image watermarking for ComfyUI with optional PNG signing and the Krea 2 Turbo lighthouse sample](https://raw.githubusercontent.com/artokun/ComfyUI-OpenPixelMark/main/assets/banner.png)
 
-Add an invisible watermark before **Save Image**. Store the model, creation or edit status, content ID and time in the image pixels. Anyone can [check the saved image](https://openpixelmark.com/?view=human) for this public BP1 record, even when PNG metadata is off.
+Add an invisible watermark before **Save Image** using the standalone OpenPixelMark custom nodes in stock ComfyUI. No ComfyUI core or frontend modification is required: installing the pack does not change VAE Decode, existing workflows or other images. Store the model, creation or edit status, content ID and time in the image pixels and [verify the saved file offline](#verify-a-file), even when PNG metadata is off.
 
 Watermarking runs locally without an account or API key. Optional **creator signing** ties the exact PNG to a public `@handle`. Signing and uploads are off by default. The watermark alone is unsigned.
 
@@ -10,7 +10,7 @@ Watermarking runs locally without an account or API key. Optional **creator sign
 
 ## Try a workflow in ComfyUI
 
-[Download the Watermark Image workflow](https://raw.githubusercontent.com/artokun/ComfyUI-OpenPixelMark/main/example_workflows/OpenPixelMark%20-%20Watermark%20Image.json) or open **Templates → OpenPixelMark → Watermark Image**. Run the blue square without a model. Then replace **Empty Image** with the image from your final edit or VAE Decode. Set accurate public labels, queue once and check the saved PNG. For an existing file, try [Mark an Edit](example_workflows/OpenPixelMark%20-%20Mark%20an%20Edit.json).
+[Download the Watermark Image workflow](https://raw.githubusercontent.com/artokun/ComfyUI-OpenPixelMark/main/example_workflows/OpenPixelMark%20-%20Watermark%20Image.json) or open **Templates → OpenPixelMark → Watermark Image**. Run the blue square without a model. Then replace **Empty Image** with the image from your final edit or VAE Decode. Set accurate public labels, queue once and [check the saved PNG offline](#verify-a-file). For an existing file, try [Mark an Edit](example_workflows/OpenPixelMark%20-%20Mark%20an%20Edit.json).
 
 [![A generated Krea lighthouse PNG is uploaded to the AI watermark checker. The checker recovers the BP1 record and reports no creator signature.](https://raw.githubusercontent.com/artokun/ComfyUI-OpenPixelMark/main/assets/check-a-watermark.gif)](https://openpixelmark.com/?view=human)
 
@@ -115,11 +115,11 @@ Each marked image gets a new random UUID (`uid`) and UTC marking time (`timestam
 - The codec samples image texture to choose the strength of a repeated pattern across 8×8 blocks. It checks that the marked pixels immediately yield the same record. Fine texture can still be visible. Cropping, resizing, lossy compression, VAE processing or later edits can defeat recovery.
 - These nodes handle still images independently. A batch of frames gets separate IDs. For a shared video payload, see the [standalone codec](https://github.com/artokun/openpixelmark#video-frames).
 
-## VAE Decode and existing watermarks
+## Stock ComfyUI and existing watermarks
 
-The three nodes work with stock ComfyUI. The [proposed VAE Decode integration](https://github.com/Comfy-Org/ComfyUI/pull/18739) is separate. On a compatible build with this package installed, supported stills get a local BP1 record by default. The proposed decoder uses `Independent`, `ComfyUI`, the installed version and an unspecified model. Choose `altered` when adding a new record to an edit. The decoder preserves any readable BP1 record, even if its action differs. Cached results can reuse an earlier ID and time. These are declarations. The nodes do not classify images.
+OpenPixelMark is a standalone custom-node pack. Watermarking is explicit: insert **Watermark Image (OpenPixelMark)** between the final image-producing node and the stock **Save Image**, or connect **Watermark and Sign (OpenPixelMark)** directly to **Save OpenPixelMark PNG**. Installing the pack alone does not watermark images. Workflows without these nodes are unchanged. No VAE Decode patch, global frontend setting or modified ComfyUI build is needed.
 
-To supply custom model or provider labels, switch off `embed_provenance` on the earlier VAE Decode and use **Watermark Image** or **Watermark and Sign** after the last edit. An existing readable BP1 record with matching labels is preserved, including its ID and time. An unspecified version or model accepts the existing value. Conflicting labels stop the explicit watermark nodes. For signature only, turn off `watermark`. Detection can miss prior disclosures, especially after edits. Check the final file before sharing.
+Set accurate public labels on the explicit watermark node, using `altered` when marking an AI edit. An existing readable BP1 record with matching labels is preserved, including its ID and time. An unspecified version or model accepts the existing value. Conflicting labels stop the explicit watermark nodes. For signature only, turn off `watermark`. Detection can miss prior disclosures, especially after edits. Check the final file before sharing.
 
 ## Optional creator signing
 
@@ -139,9 +139,17 @@ The session lives in `~/.openpixelmark/session.json`. Windows uses current-user 
 
 ## Verify a file
 
-Drop the saved PNG on the [OpenPixelMark checker](https://openpixelmark.com/?view=human) and choose **Check image** to upload it. Guests can check three files per minute per IP address.
+**Offline BP1 verification (no upload):** Install the [standalone SDK and CLI](https://github.com/artokun/openpixelmark#try-it-locally) separately, then run:
 
-- **Watermark** — Compare the recovered labels, UUID and time with the export. To check BP1 offline, install the [standalone CLI](https://github.com/artokun/openpixelmark#try-it-locally) separately and run `python -m bp1 read final.png --recover`.
+```sh
+python -m bp1 read final.png --recover
+```
+
+Compare the recovered labels, UUID and time with the export. This reads the pixel record locally; it does not look up creator handles. No account or API key is needed for local watermarking or this offline check.
+
+**Optional hosted verification:** Drop the saved PNG on the [OpenPixelMark checker](https://openpixelmark.com/?view=human) and choose **Check image** to upload the full file, including any metadata. Guests can check three files per minute per IP address.
+
+- **Watermark** — Compare the recovered labels, UUID and time with the export.
 - **Creator signature** — Check the public handle and delegated key ID. The signature binds the exact file to an authorized account. Re-encoding, stripping metadata or saving a screenshot can invalidate or remove it. Share the original saved bytes.
 
 A verified signature does not prove authorship, ownership or the accuracy of a label. An absent watermark or signature is inconclusive about AI use. This project makes no guarantee of legal compliance or detection after edits.
